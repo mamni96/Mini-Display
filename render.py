@@ -90,15 +90,29 @@ def get_shopping():
         return [f'{x["name"]} ({x["specification"]})' if x.get("specification") else x["name"] for x in it.get("purchase",[])]
     except Exception as e: print("Bring!-Fehler",e); return []
 
+try:
+    from zoneinfo import ZoneInfo as _ZI; _TZ=_ZI("Europe/Berlin")
+except Exception: _TZ=None
+def _naive_local(x):
+    if isinstance(x,dt.datetime) and x.tzinfo is not None:
+        if _TZ is not None: x=x.astimezone(_TZ)
+        return x.replace(tzinfo=None)
+    return x
 def collect(feeds,start,days):
-    end=start+dt.timedelta(days=days); out=[]
+    sd=start.date() if isinstance(start,dt.datetime) else start
+    ed=sd+dt.timedelta(days=days); out=[]
     for label,raw in feeds:
-        cal=icalendar.Calendar.from_ical(raw)
-        for comp in recurring_ical_events.of(cal).between(start,end):
-            s=comp.get('dtstart').dt
-            if isinstance(s,dt.datetime): day,allday,t=s.date(),False,s.strftime("%H:%M")
-            else: day,allday,t=s,True,None
-            out.append(dict(day=day,allday=allday,time=t,title=str(comp.get('summary')),start=s))
+        try:
+            cal=icalendar.Calendar.from_ical(raw)
+            for comp in recurring_ical_events.of(cal).between(sd,ed):
+                s=comp.get('dtstart').dt
+                if isinstance(s,dt.datetime):
+                    s=_naive_local(s); day,allday,t=s.date(),False,s.strftime("%H:%M")
+                else:
+                    day,allday,t=s,True,None
+                out.append(dict(day=day,allday=allday,time=t,title=str(comp.get('summary')),start=s))
+        except Exception as e:
+            print("Kalender-Parsefehler",label,e)
     return out
 
 def card(d,b,r=16,fill=CARD,outline=BORDER,w=2): d.rounded_rectangle(list(b),radius=r*SS,fill=fill,outline=outline,width=w*SS)
