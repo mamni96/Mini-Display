@@ -113,7 +113,12 @@ def collect(feeds,start,days):
                 out.append(dict(day=day,allday=allday,time=t,title=str(comp.get('summary')),start=s))
         except Exception as e:
             print("Kalender-Parsefehler",label,e)
-    return out
+    seen=set(); uniq=[]
+    for e in out:
+        k=(e['day'],e['allday'],e['time'],e['title'])
+        if k in seen: continue
+        seen.add(k); uniq.append(e)
+    return uniq
 
 def card(d,b,r=16,fill=CARD,outline=BORDER,w=2): d.rounded_rectangle(list(b),radius=r*SS,fill=fill,outline=outline,width=w*SS)
 def brackets(d,b,ln=11,ins=10,fill=INK2,w=2):
@@ -239,14 +244,16 @@ def render(feeds,weather,out="briefing.png",now=None):
     cal_w=w_m-32*SS; cell=cal_w/7; gx=xm+16*SS; gy=by0+50*SS
     for j,wl in enumerate(["M","D","M","D","F","S","S"]): ctext(d,gx+cell*j+cell/2,gy,wl,ff("SemiBold",10),FAINT)
     gy+=22*SS; weeks=_cal.Calendar(firstweekday=0).monthdayscalendar(today.year,today.month)
-    step=(by1-14*SS-gy)/len(weeks); rr=min(cell,step)*0.40
+    step=(by1-14*SS-gy)/len(weeks); rr=min(cell,step)*0.44
     for r,wk in enumerate(weeks):
         for j,dn in enumerate(wk):
             if dn==0: continue
             cxp=gx+cell*j+cell/2; cyp=gy+r*step+step/2
             if dn==today.day:
-                d.ellipse([cxp-rr,cyp-rr,cxp+rr,cyp+rr],fill=INK); ctext(d,cxp,cyp-11*SS,str(dn),ff("SemiBold",12),255)
-            else: ctext(d,cxp,cyp-11*SS,str(dn),ff("Regular",12),INK2 if j<5 else FAINT)
+                d.ellipse([cxp-rr,cyp-rr,cxp+rr,cyp+rr],fill=INK)
+                d.text((cxp,cyp),str(dn),font=ff("SemiBold",12),fill=255,anchor="mm")
+            else:
+                d.text((cxp,cyp),str(dn),font=ff("Regular",12),fill=INK2 if j<5 else FAINT,anchor="mm")
 
     img=img.resize((W,H),Image.LANCZOS); img.save(out); print("ok",out)
 
