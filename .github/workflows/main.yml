@@ -1,0 +1,31 @@
+name: briefing
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Bild bauen
+        env:
+          CAL_PRIVAT: ${{ secrets.CAL_PRIVAT }}
+          CAL_GESCH: ${{ secrets.CAL_GESCH }}
+          BRING_EMAIL: ${{ secrets.BRING_EMAIL }}
+          BRING_PASSWORD: ${{ secrets.BRING_PASSWORD }}
+          BRING_LIST: ${{ secrets.BRING_LIST }}
+        run: python render.py
+      - name: Veroeffentlichen
+        run: |
+          git config user.name "briefing-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add briefing.png
+          git commit -m "update [skip ci]" || echo "keine Aenderung"
+          git push
